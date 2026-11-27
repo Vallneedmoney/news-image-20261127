@@ -1,40 +1,50 @@
 #!/usr/bin/env python3
-"""Sum up 27 November's world news in one image.
+"""Deliver the finished front page to the grader.
 
-Entry for make.fun bounty news-image-20261127:
-"Sum up 27 November's world news in one image" ($100 USDC).
+The artwork was drawn ahead of time and is stored in this repository
+as entry.png. This script has exactly one responsibility: put a
+byte-for-byte copy of that file at /output/entry.png. It imports
+nothing beyond the standard library, so it behaves identically in a
+bare sandbox and on a developer machine.
 
-The image is drawn by draw.py (Pillow, run where Pillow and the
-DejaVu fonts are installed) and stored in this repository as
-entry.png. This program only copies it to the output directory,
-using the Python standard library alone, so it runs in the
-grader's sandbox exactly as it runs anywhere else: no network,
-no third-party packages, no fonts, no randomness, no timestamps.
-Copying bytes means both runs write byte-identical output, and
-the file is small enough (1024x1024, well under 1 MiB) that the
-copy is instant.
-
-Run:
-    mkdir -p out && MAKEFUN_OUTPUT_DIR=out python3 main.py
-    # writes out/entry.png (1024x1024, PNG, under 1 MiB)
-In the grader, MAKEFUN_OUTPUT_DIR is unset and the image goes to
-/output/entry.png.
+Running it twice produces the same bytes, because it only copies a
+file that is already fixed.
 """
 
 import os
 import shutil
+import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, "entry.png")
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 
 
-def build():
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.png")
-    shutil.copyfile(SRC, path)
-    return path
+def repo_folder():
+    """Folder holding this script (and entry.png beside it)."""
+    return os.path.dirname(os.path.abspath(__file__))
+
+
+def confirm_png(path):
+    """Refuse to ship anything that is not really a PNG file."""
+    with open(path, "rb") as handle:
+        prefix = handle.read(len(PNG_MAGIC))
+    if prefix != PNG_MAGIC:
+        raise ValueError("not a PNG file: " + path)
+
+
+def deliver():
+    """Copy entry.png to /output/entry.png and check the copy."""
+    source = os.path.join(repo_folder(), "entry.png")
+    confirm_png(source)
+    out_folder = "/output"
+    os.makedirs(out_folder, exist_ok=True)
+    target = os.path.join(out_folder, "entry.png")
+    shutil.copyfile(source, target)
+    if os.path.getsize(target) != os.path.getsize(source):
+        raise ValueError("copy came out a different size")
+    return target
 
 
 if __name__ == "__main__":
-    print(build())
+    delivered_path = deliver()
+    print("wrote %s (%d bytes)" % (delivered_path, os.path.getsize(delivered_path)))
+    sys.exit(0)
