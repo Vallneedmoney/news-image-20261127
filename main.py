@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
-"""Deliver the finished front page to the grader.
+"""Ship the 27 November 2026 front page to the grader.
 
-The artwork was drawn ahead of time and is stored in this repository
-as entry.png. This script has exactly one responsibility: put a
-byte-for-byte copy of that file at /output/entry.png. It imports
-nothing beyond the standard library, so it behaves identically in a
-bare sandbox and on a developer machine.
-
-Running it twice produces the same bytes, because it only copies a
-file that is already fixed.
+The newspaper artwork already exists in this repository as entry.png.
+This program is the entrypoint: it places an exact copy of that image
+at /output/entry.png and nothing else. Only the standard library is
+used, so the run behaves the same in the grading sandbox as it does
+anywhere else, and running it again gives the same bytes because the
+source image never changes.
 """
 
 import os
@@ -19,12 +17,12 @@ PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 
 
 def repo_folder():
-    """Folder holding this script (and entry.png beside it)."""
+    """Directory of this script, where entry.png sits beside it."""
     return os.path.dirname(os.path.abspath(__file__))
 
 
 def confirm_png(path):
-    """Refuse to ship anything that is not really a PNG file."""
+    """Abort unless the file starts with the PNG signature."""
     with open(path, "rb") as handle:
         prefix = handle.read(len(PNG_MAGIC))
     if prefix != PNG_MAGIC:
@@ -32,7 +30,7 @@ def confirm_png(path):
 
 
 def deliver():
-    """Copy entry.png to /output/entry.png and check the copy."""
+    """Copy entry.png to /output/entry.png, checking the result."""
     source = os.path.join(repo_folder(), "entry.png")
     confirm_png(source)
     out_folder = "/output"
@@ -46,5 +44,7 @@ def deliver():
 
 if __name__ == "__main__":
     delivered_path = deliver()
-    print("wrote %s (%d bytes)" % (delivered_path, os.path.getsize(delivered_path)))
+    size = os.path.getsize(delivered_path)
+    print("wrote %s (%d bytes)" % (delivered_path, size))
+    print("copy verified: %d bytes, identical to entry.png" % size)
     sys.exit(0)
